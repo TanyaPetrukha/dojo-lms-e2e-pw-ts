@@ -1,13 +1,15 @@
 import { expect, test } from "@fixtures/fixtures";
+import { studentUser } from "./signIn.data";
 
 test.describe("Sign in: session", () => {
   test(
     "SI-004 should keep session after page reload",
     { tag: ["@student", "@regression"] },
-    async ({ pages, registeredUser }) => {
+    async ({ pages }) => {
       await test.step("Sign in via UI", async () => {
         await pages.signInPage.openSignInPage();
-        await pages.signInPage.signIn(registeredUser.email, registeredUser.password);
+        await pages.signInPage.signIn(studentUser.email, studentUser.password);
+
         await expect(pages.dashboardPage.locators.headingLocator).toBeVisible();
       });
 
@@ -17,21 +19,19 @@ test.describe("Sign in: session", () => {
 
       await test.step("User is still signed in", async () => {
         await expect(pages.dashboardPage.locators.headingLocator).toBeVisible();
-        await expect(pages.dashboardPage.header.getUserName(registeredUser.name)).toBeVisible();
+        await expect(pages.dashboardPage.header.getUserName(studentUser.name)).toBeVisible();
       });
     },
   );
 
   test.describe("Authorized student", () => {
-    test.use({ userRole: "newStudent" });
-
     test(
       "SI-005 should log out and lose access to dashboard",
       { tag: ["@student", "@smoke"] },
-      async ({ pages, currentUser }) => {
+      async ({ pages, newStudent }) => {
         await test.step("Open dashboard as student", async () => {
           await pages.dashboardPage.openDashboardPage();
-          await expect(pages.dashboardPage.header.getUserName(currentUser.name)).toBeVisible();
+          await expect(pages.dashboardPage.header.getUserName(newStudent.name)).toBeVisible();
         });
 
         await test.step("Log out", async () => {

@@ -1,6 +1,6 @@
-import { createCourseData } from "@factories/CourseFactory.factory";
-import { createChapterData } from "@factories/ChapterFactory.factory";
-import { createQuizData } from "@factories/ExerciseFactory.factory";
+import { createCourseData } from "@dataGenerator/CourseFactory";
+import { createChapterData } from "@dataGenerator/ChapterFactory";
+import { createQuizData } from "@dataGenerator/ExerciseFactory";
 
 export const quizOptions = {
   wrong: "Львів",

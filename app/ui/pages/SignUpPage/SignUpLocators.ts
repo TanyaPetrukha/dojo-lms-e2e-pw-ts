@@ -9,9 +9,11 @@ export class SignUpPageLocators extends BaseLocator {
   readonly nameInputLocator: Locator = this.page.getByLabel("Ім’я", {
     exact: true,
   });
+
   readonly emailInputLocator: Locator = this.page.getByLabel("Email", {
     exact: true,
   });
+
   readonly passwordInputLocator: Locator = this.page.getByLabel("Пароль", {
     exact: true,
   });
@@ -19,5 +21,6 @@ export class SignUpPageLocators extends BaseLocator {
   readonly submitButtonLocator: Locator = this.page.getByRole("button", {
     name: "Зареєструватися",
   });
+
   readonly errorAlertLocator: Locator = this.page.getByRole("main").getByRole("alert");
 }

@@ -9,15 +9,15 @@
     "noEmit": true,
     "types": ["node"],
     "paths": {
-      "@controllers/*": ["./app/controllers/*"],
-      "@factories/*": ["./app/factories/*"],
+      "@api/*": ["./app/api/*"],
+      "@dataGenerator/*": ["./utils/dataGenerator/*"],
       "@interfaces/*": ["./app/interfaces/*"],
       "@pages/*": ["./app/ui/pages/*"],
       "@components/*": ["./app/ui/components/*"],
-      "@utils/*": ["./app/utils/*"],
+      "@utils/*": ["./utils/*"],
       "@fixtures/*": ["./tests/fixtures/*"]
     }
   },
-  "include": ["app/**/*.ts", "tests/**/*.ts", "*.ts", "eslint.config.mts"],
+  "include": ["app/**/*.ts", "utils/**/*.ts", "tests/**/*.ts", "*.ts", "eslint.config.mts"],
   "exclude": ["node_modules", "playwright-report", "test-results", "_app"]
 }

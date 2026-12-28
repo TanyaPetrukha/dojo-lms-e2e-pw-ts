@@ -1,5 +1,5 @@
 import { expect, test } from "@fixtures/fixtures";
-import { invalidSignUpParamTests, validUser } from "./signUp.data";
+import { invalidSignUpParamTests, newStudentData, validUser } from "./signUp.data";
 
 test.describe("Sign up", () => {
   test.beforeEach(async ({ pages }) => {
@@ -11,7 +11,9 @@ test.describe("Sign up", () => {
   test(
     "SU-001 should register a new user with valid data",
     { tag: ["@guest", "@smoke"] },
-    async ({ pages, newUser }) => {
+    async ({ pages }) => {
+      const newUser = newStudentData();
+
       await test.step("Submit sign up form with valid data", async () => {
         await pages.signUpPage.signUp(newUser.name, newUser.email, newUser.password);
       });
@@ -25,7 +27,7 @@ test.describe("Sign up", () => {
   );
 
   test.describe("Invalid data", () => {
-    for (const { testId, suffix, email, password, expectResult } of invalidSignUpParamTests) {
+    for (const { testId, suffix, email, password, expectError } of invalidSignUpParamTests) {
       test(
         `SU-002.${testId} should block registration ${suffix}`,
         { tag: ["@guest", "@regression"] },
@@ -35,7 +37,7 @@ test.describe("Sign up", () => {
           });
 
           await test.step("Registration is blocked", async () => {
-            await expectResult(pages.signUpPage);
+            await expectError(pages.signUpPage);
           });
         },
       );

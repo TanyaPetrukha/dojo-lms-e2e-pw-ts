@@ -1,8 +1,9 @@
-import { createCourseData } from "@factories/CourseFactory.factory";
-import { createUniqueId } from "@factories/UniqueIdFactory.factory";
+import { createCourseData } from "@dataGenerator/CourseFactory";
+import { createUniqueId } from "@dataGenerator/UniqueIdFactory";
 
 export const newCatalogCourses = () => {
   const uniqueId = createUniqueId();
+
   return {
     uniqueId,
     publishedCourse: createCourseData({

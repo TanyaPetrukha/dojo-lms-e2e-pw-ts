@@ -1,62 +1,53 @@
-import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { expect, request, type APIResponse } from "@playwright/test";
-import { APIClient } from "@controllers/APIClient";
-import { defaultUsers } from "./users.data";
+import fs from "fs";
+import { expect, request } from "@playwright/test";
+import { APIClient } from "@api/APIClient";
+import type { UserCredentials } from "@interfaces/UserInterface";
 
-const authFiles = {
-  admin: ".auth/admin.json",
-  student: ".auth/student.json",
-};
+export class SessionHelper {
+  static async getAuthFile(user: UserCredentials) {
+    const authFile = `.auth/${user.email}.json`;
 
-type SessionRole = keyof typeof authFiles;
+    if (fs.existsSync(authFile)) {
+      const isSessionValid = await this.isSessionValid(authFile);
+      if (!isSessionValid) {
+        fs.rmSync(authFile, { force: true });
+      }
+    }
 
-export async function retryWhileServerBusy(sendRequest: () => Promise<APIResponse>) {
-  let response!: APIResponse;
-  await expect(async () => {
-    response = await sendRequest();
-    expect(response.status(), "Server is busy").not.toBe(429);
-  }).toPass({ intervals: [500, 1_000, 2_000], timeout: 15_000 });
-  return response;
-}
+    if (!fs.existsSync(authFile)) {
+      await this.signInAndSave(user, authFile);
+    }
 
-async function isSessionValid(role: SessionRole) {
-  const apiContext = await request.newContext({
-    baseURL: process.env.APP_URL,
-    storageState: authFiles[role],
-  });
-  const response =
-    role === "admin"
-      ? await new APIClient(apiContext).courses.getAdminCourses()
-      : await apiContext.get("/dashboard", { maxRedirects: 0 });
-  const isValid = response.status() === 200;
-  await apiContext.dispose();
-  return isValid;
-}
-
-async function signInAndSave(role: SessionRole) {
-  const user = defaultUsers[role];
-  const authFile = authFiles[role];
-  const apiContext = await request.newContext({
-    baseURL: process.env.APP_URL,
-    extraHTTPHeaders: { origin: process.env.APP_URL! },
-  });
-  const authClient = new APIClient(apiContext).auth;
-  const response = await retryWhileServerBusy(() => authClient.signIn(user));
-  await expect(response, `Sign in as ${user.email} failed`).toBeOK();
-  const storageState = await apiContext.storageState();
-  await apiContext.dispose();
-
-  // Temp file + rename, so a parallel test never reads a half-written file
-  mkdirSync(dirname(authFile), { recursive: true });
-  const tempFile = `${authFile}.${process.pid}-${Date.now()}.tmp`;
-  writeFileSync(tempFile, JSON.stringify(storageState, null, 2));
-  renameSync(tempFile, authFile);
-}
-
-export async function getValidSession(role: SessionRole) {
-  if (!existsSync(authFiles[role]) || !(await isSessionValid(role))) {
-    await signInAndSave(role);
+    return authFile;
   }
-  return authFiles[role];
+
+  private static async isSessionValid(authFile: string) {
+    const apiContext = await request.newContext({
+      baseURL: process.env.APP_URL,
+      storageState: authFile,
+    });
+
+    const response = await apiContext.get("/dashboard", { maxRedirects: 0 });
+    const isSessionValid = response.ok();
+
+    await apiContext.dispose();
+
+    return isSessionValid;
+  }
+
+  private static async signInAndSave(user: UserCredentials, authFile: string) {
+    const apiContext = await request.newContext({
+      baseURL: process.env.APP_URL,
+      extraHTTPHeaders: { origin: process.env.APP_URL! },
+    });
+
+    const apiClient = new APIClient(apiContext);
+    const authClient = apiClient.auth;
+
+    const response = await authClient.signIn(user);
+    await expect(response, `Sign in as ${user.email} failed`).toBeOK();
+
+    await apiContext.storageState({ path: authFile });
+    await apiContext.dispose();
+  }
 }
