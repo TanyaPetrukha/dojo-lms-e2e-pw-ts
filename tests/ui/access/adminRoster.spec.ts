@@ -23,7 +23,9 @@ test.describe("Access: admin manages course participants", () => {
     const createdCourse = await adminApiClient.courses.createCourse(courseData, { failOnStatusCode: true });
     courseId = createdCourse.id;
 
-    const createdChapter = await adminApiClient.chapters.createChapter(courseId, chapterData, { failOnStatusCode: true });
+    const createdChapter = await adminApiClient.chapters.createChapter(courseId, chapterData, {
+      failOnStatusCode: true,
+    });
     chapterId = createdChapter.id;
   });
 

@@ -9,7 +9,7 @@ export class ChaptersController extends BaseController {
       failOnStatusCode: options.failOnStatusCode,
     });
 
-    let json = await response.json();
+    const json = await response.json();
     let id;
 
     if (options.failOnStatusCode) {

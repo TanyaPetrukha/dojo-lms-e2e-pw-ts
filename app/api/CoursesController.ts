@@ -10,7 +10,7 @@ export class CoursesController extends BaseController {
       headers: options.headers,
     });
 
-    let json = await response.json();
+    const json = await response.json();
     let id;
 
     if (options.failOnStatusCode) {

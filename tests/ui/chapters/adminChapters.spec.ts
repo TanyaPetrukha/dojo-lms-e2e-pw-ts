@@ -72,9 +72,7 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
         await pages.adminChapterPage.openAdminChapterPage(courseId, chapterId);
 
         await expect(pages.adminChapterPage.locators.titleInputLocator).toHaveValue(updatedChapterData.title);
-        await expect(pages.adminChapterPage.locators.notesInputLocator).toHaveValue(
-          updatedChapterData.notes,
-        );
+        await expect(pages.adminChapterPage.locators.notesInputLocator).toHaveValue(updatedChapterData.notes);
       });
     },
   );
