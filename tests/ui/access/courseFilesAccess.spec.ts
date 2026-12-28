@@ -13,10 +13,14 @@ test.describe("Access: course files for students", () => {
   let chapterId: string;
 
   test.beforeEach(async ({ adminApiClient }) => {
-    const createdCourse = await adminApiClient.courses.createCourse(newPublishedCourse(), { failOnStatusCode: true });
+    const createdCourse = await adminApiClient.courses.createCourse(newPublishedCourse(), {
+      failOnStatusCode: true,
+    });
     courseId = createdCourse.id;
 
-    const createdChapter = await adminApiClient.chapters.createChapter(courseId, newPublishedChapter(), { failOnStatusCode: true });
+    const createdChapter = await adminApiClient.chapters.createChapter(courseId, newPublishedChapter(), {
+      failOnStatusCode: true,
+    });
     chapterId = createdChapter.id;
 
     await adminApiClient.attachments.uploadAttachment(courseId, courseFilePath, { failOnStatusCode: true });

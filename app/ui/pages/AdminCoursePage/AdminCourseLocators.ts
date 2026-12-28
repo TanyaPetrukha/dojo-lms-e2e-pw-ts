@@ -13,7 +13,7 @@ export class AdminCoursePageLocators extends BaseLocator {
   readonly chaptersSectionLocator: Locator = this.page.locator("section.panel").filter({
     has: this.page.getByRole("heading", { name: "Розділи", exact: true }),
   });
-  
+
   readonly chapterLinksLocator: Locator = this.chaptersSectionLocator.getByRole("list").getByRole("link");
   readonly newChapterToggleLocator: Locator = this.chaptersSectionLocator.getByText("Новий розділ");
 
