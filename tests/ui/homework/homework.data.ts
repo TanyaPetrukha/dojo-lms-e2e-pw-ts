@@ -1,5 +1,8 @@
-import { createCourseData } from "@factories/CourseFactory.factory";
-import { createChapterData } from "@factories/ChapterFactory.factory";
+import { createCourseData } from "@dataGenerator/CourseFactory";
+import { createChapterData } from "@dataGenerator/ChapterFactory";
+import { defaultUsers } from "@dataGenerator/defaultUsers";
+
+export const studentUser = defaultUsers.student;
 
 export const homeworkTask = "Напишіть короткий висновок до розділу";
 

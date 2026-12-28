@@ -9,9 +9,11 @@ export class HeaderComponentLocators extends BaseLocator {
   readonly adminCoursesLinkLocator: Locator = this.navigationLocator.getByRole("link", {
     name: "Керування курсами",
   });
+
   readonly logoutButtonLocator: Locator = this.navigationLocator.getByRole("button", {
     name: "Вийти",
   });
+
   readonly signInLinkLocator: Locator = this.navigationLocator.getByRole("link", {
     name: "Увійти",
   });

@@ -9,6 +9,7 @@ export class SignInPageLocators extends BaseLocator {
   readonly emailInputLocator: Locator = this.page.getByLabel("Email", {
     exact: true,
   });
+
   readonly passwordInputLocator: Locator = this.page.getByLabel("Пароль", {
     exact: true,
   });
@@ -16,5 +17,6 @@ export class SignInPageLocators extends BaseLocator {
   readonly submitButtonLocator: Locator = this.page.getByRole("button", {
     name: "Увійти",
   });
+
   readonly errorAlertLocator: Locator = this.page.getByRole("main").getByRole("alert");
 }

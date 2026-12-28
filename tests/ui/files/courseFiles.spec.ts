@@ -1,18 +1,22 @@
-import { readFile } from "node:fs/promises";
+import fs from "fs";
 import { expect, test } from "@fixtures/fixtures";
 import {
   allowedFileCases,
-  createTextFile,
   newPublishedChapter,
   newPublishedCourse,
   rejectedFileCases,
+  sampleFileName,
+  sampleFilePath,
 } from "./courseFiles.data";
 
 test.describe("Files: course attachments", () => {
   let courseId: string;
 
   test.beforeEach(async ({ adminApiClient }) => {
-    courseId = await adminApiClient.courses.createCourseId(newPublishedCourse());
+    const createdCourse = await adminApiClient.courses.createCourse(newPublishedCourse(), {
+      failOnStatusCode: true,
+    });
+    courseId = createdCourse.id;
   });
 
   test.afterEach(async ({ adminApiClient }) => {
@@ -27,14 +31,12 @@ test.describe("Files: course attachments", () => {
     });
 
     test("FL-001 should upload a course file", { tag: ["@admin", "@files", "@smoke"] }, async ({ pages }) => {
-      const file = createTextFile();
-
       await test.step("Upload file on admin course page", async () => {
-        await pages.adminCoursePage.uploadCourseFile(file);
+        await pages.adminCoursePage.uploadCourseFile(sampleFilePath);
       });
 
       await test.step("File is listed and input is cleared", async () => {
-        await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(file.name)).toBeVisible();
+        await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(sampleFileName)).toBeVisible();
         await expect(pages.adminCoursePage.locators.fileInputLocator).toHaveValue("");
         await expect(pages.adminCoursePage.locators.fileUploadAlertLocator).toBeHidden();
       });
@@ -44,35 +46,35 @@ test.describe("Files: course attachments", () => {
       "FL-002 should download the uploaded file with the same content",
       { tag: ["@admin", "@files", "@regression"] },
       async ({ pages }) => {
-        const file = createTextFile();
-
         await test.step("Upload file on admin course page", async () => {
-          await pages.adminCoursePage.uploadCourseFile(file);
-          await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(file.name)).toBeVisible();
+          await pages.adminCoursePage.uploadCourseFile(sampleFilePath);
+          await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(sampleFileName)).toBeVisible();
         });
 
         await test.step("Downloaded file has expected name and content", async () => {
-          const download = await pages.adminCoursePage.downloadCourseFileByName(file.name);
-          expect(download.suggestedFilename()).toBe(file.name);
-          expect(await readFile(await download.path())).toEqual(file.content);
+          const download = await pages.adminCoursePage.downloadCourseFileByName(sampleFileName);
+          expect(download.suggestedFilename()).toBe(sampleFileName);
+
+          const downloadPath = await download.path();
+          const downloadedContent = fs.readFileSync(downloadPath);
+
+          expect(downloadedContent).toEqual(fs.readFileSync(sampleFilePath));
         });
       },
     );
 
     test.describe("Allowed files", () => {
-      for (const { testId, suffix, createFile } of allowedFileCases) {
+      for (const { testId, suffix, fileName, file } of allowedFileCases) {
         test(
           `FL-003.${testId} should accept a file ${suffix}`,
           { tag: ["@admin", "@files", "@regression"] },
           async ({ pages }) => {
-            const file = createFile();
-
             await test.step("Upload file on admin course page", async () => {
               await pages.adminCoursePage.uploadCourseFile(file);
             });
 
             await test.step("File is listed", async () => {
-              await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(file.name)).toBeVisible();
+              await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(fileName)).toBeVisible();
               await expect(pages.adminCoursePage.locators.fileUploadAlertLocator).toBeHidden();
             });
           },
@@ -81,13 +83,11 @@ test.describe("Files: course attachments", () => {
     });
 
     test.describe("Rejected files", () => {
-      for (const { testId, suffix, message, createFile } of rejectedFileCases) {
+      for (const { testId, suffix, message, file } of rejectedFileCases) {
         test(
           `FL-004.${testId} should reject a file ${suffix}`,
           { tag: ["@admin", "@files", "@regression"] },
           async ({ pages }) => {
-            const file = createFile();
-
             await test.step("Upload file on admin course page", async () => {
               await pages.adminCoursePage.uploadCourseFile(file);
             });
@@ -105,16 +105,17 @@ test.describe("Files: course attachments", () => {
       "FL-005 should delete a course file",
       { tag: ["@admin", "@files", "@regression"] },
       async ({ pages, adminApiClient }) => {
-        const file = createTextFile();
-        await adminApiClient.attachments.uploadAttachmentId(courseId, file);
+        await adminApiClient.attachments.uploadAttachment(courseId, sampleFilePath, {
+          failOnStatusCode: true,
+        });
 
         await test.step("Delete file on admin course page", async () => {
           await pages.adminCoursePage.reloadAdminCoursePage();
-          await pages.adminCoursePage.deleteCourseFileByName(file.name);
+          await pages.adminCoursePage.deleteCourseFileByName(sampleFileName);
         });
 
         await test.step("File is removed from list", async () => {
-          await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(file.name)).toBeHidden();
+          await expect(pages.adminCoursePage.locators.getFileLinkLocatorByName(sampleFileName)).toBeHidden();
           await expect(pages.adminCoursePage.locators.fileItemsLocator).toHaveCount(0);
         });
       },
@@ -128,18 +129,28 @@ test.describe("Files: course attachments", () => {
       "FL-006 should let enrolled student download file with the same content",
       { tag: ["@student", "@files", "@regression"] },
       async ({ pages, adminApiClient, apiClient }) => {
-        const file = createTextFile();
-        const chapterId = await adminApiClient.chapters.createChapterId(courseId, newPublishedChapter());
-        await adminApiClient.attachments.uploadAttachmentId(courseId, file);
+        const { id: chapterId } = await adminApiClient.chapters.createChapter(
+          courseId,
+          newPublishedChapter(),
+          { failOnStatusCode: true },
+        );
+        await adminApiClient.attachments.uploadAttachment(courseId, sampleFilePath, {
+          failOnStatusCode: true,
+        });
+
         const response = await apiClient.courses.enrollCourse(courseId);
         await expect(response, "Enroll student via API failed").toBeOK();
 
         await test.step("Download file from lesson", async () => {
           await pages.lessonPage.openLessonPage(courseId, chapterId);
-          const download = await pages.lessonPage.downloadCourseFileByName(file.name);
+          const download = await pages.lessonPage.downloadCourseFileByName(sampleFileName);
 
-          expect(download.suggestedFilename()).toBe(file.name);
-          expect(await readFile(await download.path())).toEqual(file.content);
+          expect(download.suggestedFilename()).toBe(sampleFileName);
+
+          const downloadPath = await download.path();
+          const downloadedContent = fs.readFileSync(downloadPath);
+
+          expect(downloadedContent).toEqual(fs.readFileSync(sampleFilePath));
         });
       },
     );

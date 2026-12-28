@@ -23,19 +23,21 @@ test.describe("Courses: admin CRUD via UI", () => {
       const courseData = newDraftCourse();
 
       await test.step("Create course from admin page", async () => {
-        await pages.adminCoursesPage.openAdminCoursesPage();
-        await pages.adminCoursesPage.courseForm.createCourse(courseData);
+        await pages.coursesManagementPage.openCoursesManagementPage();
+        await pages.coursesManagementPage.courseForm.createCourse(courseData);
       });
 
       await test.step("Course page is opened", async () => {
-        await expect(pages.adminCoursePage.page).toHaveURL(/\/admin\/courses\/[\w-]+$/);
+        const coursePageUrl = "/admin/courses/*";
+        await pages.adminCoursePage.page.waitForURL(coursePageUrl);
         await expect(pages.adminCoursePage.locators.headingLocator).toHaveText(courseData.title);
+
         createdCourseIds.push(pages.adminCoursePage.getCourseIdFromUrl());
       });
 
       await test.step("Course is listed as draft", async () => {
-        await pages.adminCoursesPage.openAdminCoursesPage();
-        await expect(pages.adminCoursesPage.getCourseItemByTitle(courseData.title)).toContainText(
+        await pages.coursesManagementPage.openCoursesManagementPage();
+        await expect(pages.coursesManagementPage.getCourseItemByTitle(courseData.title)).toContainText(
           courseMessages.draftBadge,
         );
       });
@@ -49,15 +51,17 @@ test.describe("Courses: admin CRUD via UI", () => {
       const courseData = newPublishedCourse();
 
       await test.step("Create published course from admin page", async () => {
-        await pages.adminCoursesPage.openAdminCoursesPage();
-        await pages.adminCoursesPage.courseForm.createCourse(courseData);
+        await pages.coursesManagementPage.openCoursesManagementPage();
+        await pages.coursesManagementPage.courseForm.createCourse(courseData);
+
         await expect(pages.adminCoursePage.locators.headingLocator).toHaveText(courseData.title);
+
         createdCourseIds.push(pages.adminCoursePage.getCourseIdFromUrl());
       });
 
       await test.step("Course is listed as published", async () => {
-        await pages.adminCoursesPage.openAdminCoursesPage();
-        await expect(pages.adminCoursesPage.getCourseItemByTitle(courseData.title)).toContainText(
+        await pages.coursesManagementPage.openCoursesManagementPage();
+        await expect(pages.coursesManagementPage.getCourseItemByTitle(courseData.title)).toContainText(
           courseMessages.publishedBadge,
         );
       });
@@ -65,6 +69,7 @@ test.describe("Courses: admin CRUD via UI", () => {
       await test.step("Course is visible in catalog", async () => {
         await pages.coursesCatalogPage.openCoursesCatalogPage();
         await pages.coursesCatalogPage.searchCourses(courseData.title);
+
         await expect(pages.coursesCatalogPage.getCourseCardByTitle(courseData.title)).toBeVisible();
       });
     },
@@ -76,7 +81,8 @@ test.describe("Courses: admin CRUD via UI", () => {
     async ({ pages, apiClient }) => {
       const courseData = newDraftCourse();
       const updatedCourseData = newUpdatedCourse();
-      const courseId = await apiClient.courses.createCourseId(courseData);
+
+      const { id: courseId } = await apiClient.courses.createCourse(courseData, { failOnStatusCode: true });
       createdCourseIds.push(courseId);
 
       await test.step("Edit course on admin course page", async () => {
@@ -93,6 +99,7 @@ test.describe("Courses: admin CRUD via UI", () => {
 
       await test.step("Changes persist after reload", async () => {
         await pages.adminCoursePage.openAdminCoursePage(courseId);
+
         await expect(pages.adminCoursePage.courseForm.locators.titleInputLocator).toHaveValue(
           updatedCourseData.title,
         );
@@ -108,12 +115,13 @@ test.describe("Courses: admin CRUD via UI", () => {
     { tag: ["@admin", "@courses", "@regression"] },
     async ({ pages, apiClient }) => {
       const courseData = newDraftCourse();
-      const courseId = await apiClient.courses.createCourseId(courseData);
+      const { id: courseId } = await apiClient.courses.createCourse(courseData, { failOnStatusCode: true });
       createdCourseIds.push(courseId);
 
       await test.step("Draft is hidden in catalog", async () => {
         await pages.coursesCatalogPage.openCoursesCatalogPage();
         await pages.coursesCatalogPage.searchCourses(courseData.title);
+
         await expect(pages.coursesCatalogPage.locators.emptyStateLocator).toBeVisible();
       });
 
@@ -123,6 +131,7 @@ test.describe("Courses: admin CRUD via UI", () => {
           ...courseData,
           published: true,
         });
+
         await expect(pages.adminCoursePage.courseForm.locators.successStatusLocator).toHaveText(
           courseMessages.saved,
         );
@@ -131,6 +140,7 @@ test.describe("Courses: admin CRUD via UI", () => {
       await test.step("Course is visible in catalog", async () => {
         await pages.coursesCatalogPage.openCoursesCatalogPage();
         await pages.coursesCatalogPage.searchCourses(courseData.title);
+
         await expect(pages.coursesCatalogPage.getCourseCardByTitle(courseData.title)).toBeVisible();
       });
     },
@@ -141,7 +151,7 @@ test.describe("Courses: admin CRUD via UI", () => {
     { tag: ["@admin", "@courses", "@regression"] },
     async ({ pages, apiClient }) => {
       const courseData = newDraftCourse();
-      const courseId = await apiClient.courses.createCourseId(courseData);
+      const { id: courseId } = await apiClient.courses.createCourse(courseData, { failOnStatusCode: true });
       createdCourseIds.push(courseId);
 
       await test.step("Delete course on admin course page", async () => {
@@ -150,8 +160,8 @@ test.describe("Courses: admin CRUD via UI", () => {
       });
 
       await test.step("Course is removed from admin list", async () => {
-        await expect(pages.adminCoursesPage.locators.headingLocator).toBeVisible();
-        await expect(pages.adminCoursesPage.getCourseItemByTitle(courseData.title)).toBeHidden();
+        await expect(pages.coursesManagementPage.locators.headingLocator).toBeVisible();
+        await expect(pages.coursesManagementPage.getCourseItemByTitle(courseData.title)).toBeHidden();
       });
 
       await test.step("Course no longer exists via API", async () => {

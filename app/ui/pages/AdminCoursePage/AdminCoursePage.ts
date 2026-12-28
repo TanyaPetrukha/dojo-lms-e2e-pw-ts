@@ -1,7 +1,5 @@
-import type { AttachmentFile } from "@interfaces/AttachmentInterface.interface";
-import type { ChapterData } from "@interfaces/ChapterInterface.interface";
-import type { HomeworkReview } from "@interfaces/HomeworkInterface.interface";
-import { ChapterFormComponent } from "@components/ChapterForm/ChapterFormComponent";
+import type { ChapterData } from "@interfaces/ChapterInterface";
+import type { HomeworkReview } from "@interfaces/HomeworkInterface";
 import { CourseFormComponent } from "@components/CourseForm/CourseFormComponent";
 import { BasePage } from "@pages/BasePage";
 import { AdminCoursePageLocators } from "./AdminCourseLocators";
@@ -9,7 +7,6 @@ import { AdminCoursePageLocators } from "./AdminCourseLocators";
 export class AdminCoursePage extends BasePage {
   readonly locators = new AdminCoursePageLocators(this.page);
   readonly courseForm = new CourseFormComponent(this.page);
-  readonly chapterForm = new ChapterFormComponent(this.page);
 
   async openAdminCoursePage(courseId: string) {
     await this.page.goto(`/admin/courses/${courseId}`);
@@ -26,7 +23,9 @@ export class AdminCoursePage extends BasePage {
 
   async createChapter(chapterData: ChapterData) {
     await this.locators.newChapterToggleLocator.click();
-    await this.chapterForm.createChapter(chapterData);
+    await this.locators.chapterTitleInputLocator.fill(chapterData.title);
+    await this.locators.chapterPublishedCheckboxLocator.setChecked(chapterData.published);
+    await this.locators.createChapterButtonLocator.click();
   }
 
   async moveChapterUpByTitle(title: string) {
@@ -40,6 +39,7 @@ export class AdminCoursePage extends BasePage {
 
   async revokeAccessByEmail(email: string) {
     const participantLocator = this.locators.getParticipantItemLocatorByEmail(email);
+
     this.page.once("dialog", (dialog) => dialog.accept());
     await this.locators.getRevokeAccessButtonLocatorByParticipant(participantLocator).click();
   }
@@ -63,29 +63,28 @@ export class AdminCoursePage extends BasePage {
 
   async reviewHomework(studentName: string, chapterTitle: string, review: HomeworkReview) {
     const submissionLocator = this.getSubmission(studentName, chapterTitle);
+
     await this.openSubmission(studentName, chapterTitle);
     await this.locators.getDecisionSelectLocatorBySubmission(submissionLocator).selectOption(review.status);
     await this.locators.getCommentInputLocatorBySubmission(submissionLocator).fill(review.feedback);
     await this.locators.getSaveReviewButtonLocatorBySubmission(submissionLocator).click();
   }
 
-  async uploadCourseFile(file: AttachmentFile) {
-    await this.locators.fileInputLocator.setInputFiles({
-      name: file.name,
-      mimeType: file.mimeType,
-      buffer: file.content,
-    });
+  async uploadCourseFile(filePath: string) {
+    await this.locators.fileInputLocator.setInputFiles(filePath);
     await this.locators.addFileButtonLocator.click();
   }
 
   async downloadCourseFileByName(fileName: string) {
     const downloadPromise = this.page.waitForEvent("download");
     await this.locators.getFileLinkLocatorByName(fileName).click();
+
     return downloadPromise;
   }
 
   async deleteCourseFileByName(fileName: string) {
     const fileItemLocator = this.locators.getFileItemLocatorByName(fileName);
+
     this.page.once("dialog", (dialog) => dialog.accept());
     await this.locators.getDeleteFileButtonLocatorByFileItem(fileItemLocator).click();
   }

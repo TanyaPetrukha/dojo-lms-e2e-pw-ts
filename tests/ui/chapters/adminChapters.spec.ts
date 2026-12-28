@@ -13,7 +13,10 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
   let courseId: string;
 
   test.beforeEach(async ({ adminApiClient }) => {
-    courseId = await adminApiClient.courses.createCourseId(newDraftCourse());
+    const createdCourse = await adminApiClient.courses.createCourse(newDraftCourse(), {
+      failOnStatusCode: true,
+    });
+    courseId = createdCourse.id;
   });
 
   test.afterEach(async ({ adminApiClient }) => {
@@ -32,9 +35,8 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
       });
 
       await test.step("Chapter page is opened", async () => {
-        await expect(pages.adminChapterPage.page).toHaveURL(
-          new RegExp(`/admin/courses/${courseId}/chapters/[\\w-]+$`),
-        );
+        const chapterPageUrl = `/admin/courses/${courseId}/chapters/*`;
+        await pages.adminChapterPage.page.waitForURL(chapterPageUrl);
         await expect(pages.adminChapterPage.locators.headingLocator).toHaveText(chapterData.title);
       });
 
@@ -51,28 +53,27 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
     "CH-002 should edit chapter title and notes",
     { tag: ["@admin", "@chapters", "@regression"] },
     async ({ pages, adminApiClient }) => {
-      const chapterId = await adminApiClient.chapters.createChapterId(courseId, newDraftChapter());
+      const { id: chapterId } = await adminApiClient.chapters.createChapter(courseId, newDraftChapter(), {
+        failOnStatusCode: true,
+      });
       const updatedChapterData = newUpdatedChapter();
 
       await test.step("Edit chapter on admin chapter page", async () => {
         await pages.adminChapterPage.openAdminChapterPage(courseId, chapterId);
-        await pages.adminChapterPage.chapterForm.saveChapter(updatedChapterData);
+        await pages.adminChapterPage.saveChapter(updatedChapterData);
       });
 
       await test.step("Changes are saved", async () => {
-        await expect(pages.adminChapterPage.chapterForm.locators.successStatusLocator).toHaveText(
-          courseMessages.saved,
-        );
+        await expect(pages.adminChapterPage.locators.successStatusLocator).toHaveText(courseMessages.saved);
         await expect(pages.adminChapterPage.locators.headingLocator).toHaveText(updatedChapterData.title);
       });
 
       await test.step("Changes persist after reload", async () => {
         await pages.adminChapterPage.openAdminChapterPage(courseId, chapterId);
-        await expect(pages.adminChapterPage.chapterForm.locators.titleInputLocator).toHaveValue(
-          updatedChapterData.title,
-        );
-        await expect(pages.adminChapterPage.chapterForm.locators.notesInputLocator).toHaveValue(
-          updatedChapterData.notes!,
+
+        await expect(pages.adminChapterPage.locators.titleInputLocator).toHaveValue(updatedChapterData.title);
+        await expect(pages.adminChapterPage.locators.notesInputLocator).toHaveValue(
+          updatedChapterData.notes,
         );
       });
     },
@@ -83,7 +84,9 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
     { tag: ["@admin", "@chapters", "@regression"] },
     async ({ pages, adminApiClient }) => {
       const chapterData = newDraftChapter();
-      const chapterId = await adminApiClient.chapters.createChapterId(courseId, chapterData);
+      const { id: chapterId } = await adminApiClient.chapters.createChapter(courseId, chapterData, {
+        failOnStatusCode: true,
+      });
 
       await test.step("Delete chapter on admin chapter page", async () => {
         await pages.adminChapterPage.openAdminChapterPage(courseId, chapterId);
@@ -91,7 +94,8 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
       });
 
       await test.step("Chapter is removed from course page", async () => {
-        await expect(pages.adminCoursePage.page).toHaveURL(new RegExp(`/admin/courses/${courseId}$`));
+        const courseUrl = `/admin/courses/${courseId}`;
+        await expect(pages.adminCoursePage.page).toHaveURL(courseUrl);
         await expect(
           pages.adminCoursePage.locators.getChapterLinkLocatorByTitle(chapterData.title),
         ).toBeHidden();
@@ -104,17 +108,22 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
     { tag: ["@admin", "@chapters", "@regression"] },
     async ({ pages, adminApiClient }) => {
       const [firstChapter, secondChapter, thirdChapter] = newChaptersForReorder();
-      const firstChapterId = await adminApiClient.chapters.createChapterId(courseId, firstChapter);
-      await adminApiClient.chapters.createChapterId(courseId, secondChapter);
-      await adminApiClient.chapters.createChapterId(courseId, thirdChapter);
+
+      const { id: firstChapterId } = await adminApiClient.chapters.createChapter(courseId, firstChapter, {
+        failOnStatusCode: true,
+      });
+      await adminApiClient.chapters.createChapter(courseId, secondChapter, { failOnStatusCode: true });
+      await adminApiClient.chapters.createChapter(courseId, thirdChapter, { failOnStatusCode: true });
 
       await test.step("Move last chapter up", async () => {
         await pages.adminCoursePage.openAdminCoursePage(courseId);
+
         await expect(pages.adminCoursePage.locators.chapterLinksLocator).toHaveText([
           firstChapter.title,
           secondChapter.title,
           thirdChapter.title,
         ]);
+
         await pages.adminCoursePage.moveChapterUpByTitle(thirdChapter.title);
       });
 
@@ -124,7 +133,9 @@ test.describe("Chapters: admin CRUD and reorder via UI", () => {
           thirdChapter.title,
           secondChapter.title,
         ]);
+
         await pages.adminCoursePage.reloadAdminCoursePage();
+
         await expect(pages.adminCoursePage.locators.chapterLinksLocator).toHaveText([
           firstChapter.title,
           thirdChapter.title,

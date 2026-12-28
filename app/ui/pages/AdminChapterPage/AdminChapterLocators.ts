@@ -6,10 +6,24 @@ export class AdminChapterPageLocators extends BaseLocator {
     level: 1,
   });
 
-  readonly backToCourseLinkLocator: Locator = this.page.getByRole("link", {
-    name: "До курсу",
-  });
   readonly deleteButtonLocator: Locator = this.page.getByRole("button", {
     name: "Видалити розділ",
   });
+
+  readonly chapterFormLocator: Locator = this.page.locator("form").filter({
+    has: this.page.getByLabel("Назва розділу"),
+  });
+
+  readonly titleInputLocator: Locator = this.chapterFormLocator.getByLabel("Назва розділу");
+  readonly notesInputLocator: Locator = this.chapterFormLocator.getByLabel("Конспект (Markdown)");
+
+  readonly publishedCheckboxLocator: Locator = this.chapterFormLocator.getByRole("checkbox", {
+    name: "Опубліковано",
+  });
+
+  readonly saveButtonLocator: Locator = this.chapterFormLocator.getByRole("button", {
+    name: "Зберегти розділ",
+  });
+
+  readonly successStatusLocator: Locator = this.chapterFormLocator.getByRole("status");
 }

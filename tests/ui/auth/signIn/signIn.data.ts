@@ -1,7 +1,8 @@
-import type { UserCredentials, UserData } from "@interfaces/UserInterface.interface";
-import { defaultUsers } from "@fixtures/users.data";
+import type { UserCredentials, UserData } from "@interfaces/UserInterface";
+import { defaultUsers } from "@dataGenerator/defaultUsers";
 
 export const adminUser = defaultUsers.admin;
+export const studentUser = defaultUsers.student;
 
 export const messages = {
   invalidCredentials: "Неправильний email або пароль",

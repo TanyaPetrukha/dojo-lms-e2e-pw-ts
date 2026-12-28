@@ -1,5 +1,5 @@
 import { expect, test } from "@fixtures/fixtures";
-import type { CourseData } from "@interfaces/CourseInterface.interface";
+import type { CourseData } from "@interfaces/CourseInterface";
 import { newCatalogCourses } from "./coursesCatalog.data";
 
 test.describe("Courses: catalog for guest", () => {
@@ -7,20 +7,35 @@ test.describe("Courses: catalog for guest", () => {
   let publishedCourse: CourseData;
   let draftCourse: CourseData;
   let otherCategoryCourse: CourseData;
-  let courseIds: Record<"published" | "draft" | "otherCategory", string>;
+  let publishedCourseId: string;
+  let draftCourseId: string;
+  let otherCategoryCourseId: string;
 
   test.beforeEach(async ({ adminApiClient }) => {
-    ({ uniqueId, publishedCourse, draftCourse, otherCategoryCourse } = newCatalogCourses());
+    const catalogCourses = newCatalogCourses();
+    uniqueId = catalogCourses.uniqueId;
+    publishedCourse = catalogCourses.publishedCourse;
+    draftCourse = catalogCourses.draftCourse;
+    otherCategoryCourse = catalogCourses.otherCategoryCourse;
 
-    courseIds = {
-      published: await adminApiClient.courses.createCourseId(publishedCourse),
-      draft: await adminApiClient.courses.createCourseId(draftCourse),
-      otherCategory: await adminApiClient.courses.createCourseId(otherCategoryCourse),
-    };
+    const createdPublishedCourse = await adminApiClient.courses.createCourse(publishedCourse, {
+      failOnStatusCode: true,
+    });
+    publishedCourseId = createdPublishedCourse.id;
+
+    const createdDraftCourse = await adminApiClient.courses.createCourse(draftCourse, {
+      failOnStatusCode: true,
+    });
+    draftCourseId = createdDraftCourse.id;
+
+    const createdOtherCategoryCourse = await adminApiClient.courses.createCourse(otherCategoryCourse, {
+      failOnStatusCode: true,
+    });
+    otherCategoryCourseId = createdOtherCategoryCourse.id;
   });
 
   test.afterEach(async ({ adminApiClient }) => {
-    for (const courseId of Object.values(courseIds)) {
+    for (const courseId of [publishedCourseId, draftCourseId, otherCategoryCourseId]) {
       await adminApiClient.courses.deleteCourse(courseId);
     }
   });
@@ -80,11 +95,11 @@ test.describe("Courses: catalog for guest", () => {
     { tag: ["@guest", "@courses", "@regression"] },
     async ({ pages }) => {
       await test.step("Open published course by URL", async () => {
-        await pages.coursePage.openCoursePage(courseIds.published);
+        await pages.studentCoursePage.openStudentCoursePage(publishedCourseId);
       });
 
       await test.step("Course page is opened", async () => {
-        await expect(pages.coursePage.locators.headingLocator).toHaveText(publishedCourse.title);
+        await expect(pages.studentCoursePage.locators.headingLocator).toHaveText(publishedCourse.title);
       });
     },
   );
@@ -94,11 +109,11 @@ test.describe("Courses: catalog for guest", () => {
     { tag: ["@guest", "@courses", "@regression"] },
     async ({ pages }) => {
       await test.step("Open draft course by URL", async () => {
-        await pages.coursePage.openCoursePage(courseIds.draft);
+        await pages.studentCoursePage.openStudentCoursePage(draftCourseId);
       });
 
       await test.step("Not found page is shown", async () => {
-        await expect(pages.coursePage.locators.notFoundHeadingLocator).toBeVisible();
+        await expect(pages.studentCoursePage.locators.notFoundHeadingLocator).toBeVisible();
       });
     },
   );

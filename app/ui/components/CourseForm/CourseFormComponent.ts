@@ -1,4 +1,4 @@
-import type { CourseData } from "@interfaces/CourseInterface.interface";
+import type { CourseData } from "@interfaces/CourseInterface";
 import { BaseComponent } from "@components/BaseComponent";
 import { CourseFormComponentLocators } from "./CourseFormLocators";
 

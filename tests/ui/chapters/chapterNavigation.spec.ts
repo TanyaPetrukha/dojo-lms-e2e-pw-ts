@@ -1,5 +1,5 @@
 import { expect, test } from "@fixtures/fixtures";
-import type { ChapterData } from "@interfaces/ChapterInterface.interface";
+import type { ChapterData } from "@interfaces/ChapterInterface";
 import { newDraftChapter, newPublishedChapter, newPublishedCourse } from "./chapterNavigation.data";
 
 test.describe("Chapters: student navigation and draft visibility", () => {
@@ -9,20 +9,35 @@ test.describe("Chapters: student navigation and draft visibility", () => {
   let firstChapter: ChapterData;
   let draftChapter: ChapterData;
   let lastChapter: ChapterData;
-  let chapterIds: Record<"first" | "draft" | "last", string>;
+  let firstChapterId: string;
+  let draftChapterId: string;
+  let lastChapterId: string;
 
   // Course order: first (published), draft, last (published)
   test.beforeEach(async ({ adminApiClient, apiClient }) => {
-    courseId = await adminApiClient.courses.createCourseId(newPublishedCourse());
+    const createdCourse = await adminApiClient.courses.createCourse(newPublishedCourse(), {
+      failOnStatusCode: true,
+    });
+    courseId = createdCourse.id;
+
     firstChapter = newPublishedChapter();
     draftChapter = newDraftChapter();
     lastChapter = newPublishedChapter();
 
-    chapterIds = {
-      first: await adminApiClient.chapters.createChapterId(courseId, firstChapter),
-      draft: await adminApiClient.chapters.createChapterId(courseId, draftChapter),
-      last: await adminApiClient.chapters.createChapterId(courseId, lastChapter),
-    };
+    const createdFirstChapter = await adminApiClient.chapters.createChapter(courseId, firstChapter, {
+      failOnStatusCode: true,
+    });
+    firstChapterId = createdFirstChapter.id;
+
+    const createdDraftChapter = await adminApiClient.chapters.createChapter(courseId, draftChapter, {
+      failOnStatusCode: true,
+    });
+    draftChapterId = createdDraftChapter.id;
+
+    const createdLastChapter = await adminApiClient.chapters.createChapter(courseId, lastChapter, {
+      failOnStatusCode: true,
+    });
+    lastChapterId = createdLastChapter.id;
 
     const response = await apiClient.courses.enrollCourse(courseId);
     await expect(response, "Enroll student via API failed").toBeOK();
@@ -37,15 +52,15 @@ test.describe("Chapters: student navigation and draft visibility", () => {
     { tag: ["@student", "@chapters", "@smoke"] },
     async ({ pages }) => {
       await test.step("Course program shows only published chapters", async () => {
-        await pages.coursePage.openCoursePage(courseId);
-        await expect(pages.coursePage.locators.programChapterLinksLocator).toHaveText([
+        await pages.studentCoursePage.openStudentCoursePage(courseId);
+        await expect(pages.studentCoursePage.locators.programChapterLinksLocator).toHaveText([
           firstChapter.title,
           lastChapter.title,
         ]);
       });
 
       await test.step("Lesson navigation shows only published chapters", async () => {
-        await pages.lessonPage.openLessonPage(courseId, chapterIds.first);
+        await pages.lessonPage.openLessonPage(courseId, firstChapterId);
         await expect(pages.lessonPage.locators.chapterNavLinksLocator).toHaveText([
           `1. ${firstChapter.title}`,
           `2. ${lastChapter.title}`,
@@ -59,7 +74,7 @@ test.describe("Chapters: student navigation and draft visibility", () => {
     { tag: ["@student", "@chapters", "@regression"] },
     async ({ pages }) => {
       await test.step("Open draft chapter by URL", async () => {
-        await pages.lessonPage.openLessonPage(courseId, chapterIds.draft);
+        await pages.lessonPage.openLessonPage(courseId, draftChapterId);
       });
 
       await test.step("Not found page is shown", async () => {
@@ -73,14 +88,17 @@ test.describe("Chapters: student navigation and draft visibility", () => {
     { tag: ["@student", "@chapters", "@regression"] },
     async ({ pages }) => {
       await test.step("Open first chapter", async () => {
-        await pages.lessonPage.openLessonPage(courseId, chapterIds.first);
+        await pages.lessonPage.openLessonPage(courseId, firstChapterId);
+
         await expect(pages.lessonPage.locators.headingLocator).toHaveText(firstChapter.title);
         await expect(pages.lessonPage.locators.previousChapterLinkLocator).toBeHidden();
       });
 
       await test.step("Next chapter link skips draft", async () => {
         await pages.lessonPage.goToNextChapter();
-        await expect(pages.lessonPage.page).toHaveURL(new RegExp(`/learn/${courseId}/${chapterIds.last}$`));
+
+        const lastChapterUrl = `/learn/${courseId}/${lastChapterId}`;
+        await expect(pages.lessonPage.page).toHaveURL(lastChapterUrl);
         await expect(pages.lessonPage.locators.headingLocator).toHaveText(lastChapter.title);
         await expect(pages.lessonPage.locators.currentChapterLinkLocator).toHaveText(
           `2. ${lastChapter.title}`,
@@ -94,7 +112,9 @@ test.describe("Chapters: student navigation and draft visibility", () => {
 
       await test.step("Go back to previous chapter", async () => {
         await pages.lessonPage.goToPreviousChapter();
-        await expect(pages.lessonPage.page).toHaveURL(new RegExp(`/learn/${courseId}/${chapterIds.first}$`));
+
+        const firstChapterUrl = `/learn/${courseId}/${firstChapterId}`;
+        await expect(pages.lessonPage.page).toHaveURL(firstChapterUrl);
         await expect(pages.lessonPage.locators.headingLocator).toHaveText(firstChapter.title);
       });
     },

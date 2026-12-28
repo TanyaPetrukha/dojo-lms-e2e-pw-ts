@@ -1,6 +1,6 @@
 import { expect, test } from "@fixtures/fixtures";
-import type { ChapterData } from "@interfaces/ChapterInterface.interface";
-import type { CourseData } from "@interfaces/CourseInterface.interface";
+import type { ChapterData } from "@interfaces/ChapterInterface";
+import type { CourseData } from "@interfaces/CourseInterface";
 import {
   accessMessages,
   courseMessages,
@@ -19,8 +19,12 @@ test.describe("Access: admin manages course participants", () => {
   test.beforeEach(async ({ adminApiClient }) => {
     courseData = newPublishedCourse();
     chapterData = newPublishedChapter();
-    courseId = await adminApiClient.courses.createCourseId(courseData);
-    chapterId = await adminApiClient.chapters.createChapterId(courseId, chapterData);
+
+    const createdCourse = await adminApiClient.courses.createCourse(courseData, { failOnStatusCode: true });
+    courseId = createdCourse.id;
+
+    const createdChapter = await adminApiClient.chapters.createChapter(courseId, chapterData, { failOnStatusCode: true });
+    chapterId = createdChapter.id;
   });
 
   test.afterEach(async ({ adminApiClient }) => {
@@ -96,13 +100,11 @@ test.describe("Access: admin manages course participants", () => {
   });
 
   test.describe("Student view", () => {
-    test.use({ userRole: "newStudent" });
-
     test(
       "AC-007 should give access to manually added student",
       { tag: ["@student", "@access", "@regression"] },
-      async ({ pages, adminApiClient, currentUser }) => {
-        const response = await adminApiClient.courses.addStudent(courseId, currentUser.email);
+      async ({ pages, adminApiClient, newStudent }) => {
+        const response = await adminApiClient.courses.addStudent(courseId, newStudent.email);
         await expect(response, "Add student via API failed").toBeOK();
 
         await test.step("Continue course from dashboard", async () => {
@@ -111,7 +113,8 @@ test.describe("Access: admin manages course participants", () => {
         });
 
         await test.step("Chapter is opened", async () => {
-          await expect(pages.lessonPage.page).toHaveURL(new RegExp(`/learn/${courseId}/${chapterId}$`));
+          const lessonUrl = `/learn/${courseId}/${chapterId}`;
+          await expect(pages.lessonPage.page).toHaveURL(lessonUrl);
           await expect(pages.lessonPage.locators.headingLocator).toHaveText(chapterData.title);
         });
       },
@@ -120,26 +123,28 @@ test.describe("Access: admin manages course participants", () => {
     test(
       "AC-008 should close the course after access is revoked",
       { tag: ["@student", "@access", "@regression"] },
-      async ({ pages, adminApiClient, currentUser }) => {
-        const addResponse = await adminApiClient.courses.addStudent(courseId, currentUser.email);
+      async ({ pages, adminApiClient, newStudent }) => {
+        const addResponse = await adminApiClient.courses.addStudent(courseId, newStudent.email);
         await expect(addResponse, "Add student via API failed").toBeOK();
-        const removeResponse = await adminApiClient.courses.removeStudent(courseId, currentUser.email);
+
+        const removeResponse = await adminApiClient.courses.removeStudent(courseId, newStudent.email);
         await expect(removeResponse, "Remove student via API failed").toBeOK();
 
         await test.step("Course is not shown on dashboard", async () => {
           await pages.dashboardPage.openDashboardPage();
+
           await expect(pages.dashboardPage.locators.emptyStateLocator).toBeVisible();
           await expect(pages.dashboardPage.getCourseCardByTitle(courseData.title)).toBeHidden();
         });
 
         await test.step("Lesson URL redirects to courses", async () => {
           await pages.lessonPage.openLessonPage(courseId, chapterId);
-          await expect(pages.lessonPage.page).toHaveURL(/\/courses$/);
+          await expect(pages.lessonPage.page).toHaveURL("/courses");
         });
 
         await test.step("Course page offers enrollment again", async () => {
-          await pages.coursePage.openCoursePage(courseId);
-          await expect(pages.coursePage.locators.enrollButtonLocator).toBeVisible();
+          await pages.studentCoursePage.openStudentCoursePage(courseId);
+          await expect(pages.studentCoursePage.locators.enrollButtonLocator).toBeVisible();
         });
       },
     );

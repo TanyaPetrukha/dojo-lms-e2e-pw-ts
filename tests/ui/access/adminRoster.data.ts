@@ -1,7 +1,7 @@
-import { createCourseData } from "@factories/CourseFactory.factory";
-import { createChapterData } from "@factories/ChapterFactory.factory";
-import { createUniqueId } from "@factories/UniqueIdFactory.factory";
-import { defaultUsers } from "@fixtures/users.data";
+import { createCourseData } from "@dataGenerator/CourseFactory";
+import { createChapterData } from "@dataGenerator/ChapterFactory";
+import { createUniqueId } from "@dataGenerator/UniqueIdFactory";
+import { defaultUsers } from "@dataGenerator/defaultUsers";
 
 export const courseMessages = {
   saved: "Збережено",

@@ -1,5 +1,5 @@
-import { createCourseData } from "@factories/CourseFactory.factory";
-import { createChapterData } from "@factories/ChapterFactory.factory";
+import { createCourseData } from "@dataGenerator/CourseFactory";
+import { createChapterData } from "@dataGenerator/ChapterFactory";
 
 export const courseMessages = {
   saved: "Збережено",

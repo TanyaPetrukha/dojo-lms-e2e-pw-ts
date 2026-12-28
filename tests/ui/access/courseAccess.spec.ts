@@ -1,6 +1,6 @@
 import { expect, test } from "@fixtures/fixtures";
-import type { ChapterData } from "@interfaces/ChapterInterface.interface";
-import type { CourseData } from "@interfaces/CourseInterface.interface";
+import type { ChapterData } from "@interfaces/ChapterInterface";
+import type { CourseData } from "@interfaces/CourseInterface";
 import { newPublishedChapter, newPublishedCourse } from "./courseAccess.data";
 
 test.describe("Access: enrollment and closed content", () => {
@@ -12,8 +12,12 @@ test.describe("Access: enrollment and closed content", () => {
   test.beforeEach(async ({ adminApiClient }) => {
     courseData = newPublishedCourse();
     chapterData = newPublishedChapter();
-    courseId = await adminApiClient.courses.createCourseId(courseData);
-    chapterId = await adminApiClient.chapters.createChapterId(courseId, chapterData);
+
+    const createdCourse = await adminApiClient.courses.createCourse(courseData, { failOnStatusCode: true });
+    courseId = createdCourse.id;
+
+    const createdChapter = await adminApiClient.chapters.createChapter(courseId, chapterData, { failOnStatusCode: true });
+    chapterId = createdChapter.id;
   });
 
   test.afterEach(async ({ adminApiClient }) => {
@@ -28,14 +32,16 @@ test.describe("Access: enrollment and closed content", () => {
       { tag: ["@student", "@access", "@smoke"] },
       async ({ pages }) => {
         await test.step("Enroll from course page", async () => {
-          await pages.coursePage.openCoursePage(courseId);
-          await pages.coursePage.enrollInCourse();
+          await pages.studentCoursePage.openStudentCoursePage(courseId);
+          await pages.studentCoursePage.enrollInCourse();
         });
 
         await test.step("Chapters become available", async () => {
-          await expect(pages.coursePage.locators.startLearningLinkLocator).toBeVisible();
-          await expect(pages.coursePage.locators.enrollButtonLocator).toBeHidden();
-          await expect(pages.coursePage.locators.programChapterLinksLocator).toHaveText([chapterData.title]);
+          await expect(pages.studentCoursePage.locators.startLearningLinkLocator).toBeVisible();
+          await expect(pages.studentCoursePage.locators.enrollButtonLocator).toBeHidden();
+          await expect(pages.studentCoursePage.locators.programChapterLinksLocator).toHaveText([
+            chapterData.title,
+          ]);
         });
 
         await test.step("Course is shown on dashboard", async () => {
@@ -50,38 +56,38 @@ test.describe("Access: enrollment and closed content", () => {
       { tag: ["@student", "@access", "@regression"] },
       async ({ pages }) => {
         await test.step("Chapter titles are shown without links", async () => {
-          await pages.coursePage.openCoursePage(courseId);
-          await expect(pages.coursePage.locators.programChapterItemsLocator).toContainText([
+          await pages.studentCoursePage.openStudentCoursePage(courseId);
+
+          await expect(pages.studentCoursePage.locators.programChapterItemsLocator).toContainText([
             chapterData.title,
           ]);
-          await expect(pages.coursePage.locators.programChapterLinksLocator).toHaveCount(0);
-          await expect(pages.coursePage.locators.enrollButtonLocator).toBeVisible();
+          await expect(pages.studentCoursePage.locators.programChapterLinksLocator).toHaveCount(0);
+          await expect(pages.studentCoursePage.locators.enrollButtonLocator).toBeVisible();
         });
 
         await test.step("Lesson URL redirects to courses", async () => {
           await pages.lessonPage.openLessonPage(courseId, chapterId);
-          await expect(pages.lessonPage.page).toHaveURL(/\/courses$/);
+          await expect(pages.lessonPage.page).toHaveURL("/courses");
         });
       },
     );
   });
 
   test.describe("Guest", () => {
-    test.use({ userRole: "guest" });
-
     test(
       "AC-003 should ask guest to sign in before learning",
       { tag: ["@guest", "@access", "@regression"] },
       async ({ pages }) => {
         await test.step("Course page offers sign in", async () => {
-          await pages.coursePage.openCoursePage(courseId);
-          await expect(pages.coursePage.locators.signInToLearnLinkLocator).toBeVisible();
-          await expect(pages.coursePage.locators.enrollButtonLocator).toBeHidden();
+          await pages.studentCoursePage.openStudentCoursePage(courseId);
+
+          await expect(pages.studentCoursePage.locators.signInToLearnLinkLocator).toBeVisible();
+          await expect(pages.studentCoursePage.locators.enrollButtonLocator).toBeHidden();
         });
 
         await test.step("Lesson URL redirects to sign in", async () => {
           await pages.lessonPage.openLessonPage(courseId, chapterId);
-          await expect(pages.lessonPage.page).toHaveURL(/\/sign-in$/);
+          await expect(pages.lessonPage.page).toHaveURL("/sign-in");
         });
       },
     );

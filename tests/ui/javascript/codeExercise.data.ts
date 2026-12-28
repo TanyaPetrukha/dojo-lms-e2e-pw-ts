@@ -1,6 +1,6 @@
-import { createCourseData } from "@factories/CourseFactory.factory";
-import { createChapterData } from "@factories/ChapterFactory.factory";
-import { createCodeExerciseData } from "@factories/ExerciseFactory.factory";
+import { createCourseData } from "@dataGenerator/CourseFactory";
+import { createChapterData } from "@dataGenerator/ChapterFactory";
+import { createCodeExerciseData } from "@dataGenerator/ExerciseFactory";
 
 export const codeSolutions = {
   starter: "function solve(a, b) {\n  return 0;\n}",
